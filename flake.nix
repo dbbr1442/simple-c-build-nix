@@ -71,6 +71,5 @@
       inherit pname version buildInputs env installPhase;
       dontUnpack = true;
     };
- nix log /nix/store/lyp2q36mmykgci9hbr0n5flgl77cchzr-67l5b6a8p194dzhsci1kl83k82qpc8l8-lesbian.c.drv
   };
 }
