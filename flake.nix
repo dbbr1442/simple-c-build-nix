@@ -9,16 +9,24 @@
   let
     system = "x86_64-linux";
     pkgs = nixpkgs.legacyPackages.${system};
+
     buildObjects = {
       srcs,
       includeDerivation ? null,
-    }: (map (src: rec { 
+      extraIncludeDirs,
+    }: (map (src: let
+      cpath = if includeDerivation != null then
+        "export CPATH=${includeDerivation}/include:${extraIncludeDirs}\n"
+      else
+        "export CPATH=${extraIncludeDirs}\n";
+    in rec { 
       objderivation = pkgs.stdenv.mkDerivation {
         dontUnpack = true;
         inherit src;
         name = "${pkgs.lib.baseNameOf "${src}"}";
 
-        buildPhase = (if includeDerivation != null then "export CPATH=${includeDerivation}/include\n" else "") + ''
+        buildPhase = ''
+          ${cpath}
           gcc -c $src -o object.o
         '';
         installPhase = ''
@@ -37,6 +45,7 @@
       version,
       buildInputs ? [],
       env ? {},
+      extraIncludeDirs ? "",
     }: let
       includeDerivation = if includeDir != null then
         pkgs.stdenv.mkDerivation {
@@ -51,7 +60,7 @@
         }
       else null;
 
-      objects = buildObjects { srcs = sourceFiles; includeDerivation = includeDerivation; };
+      objects = buildObjects { srcs = sourceFiles; inherit includeDerivation extraIncludeDirs; };
       storePaths = pkgs.lib.strings.concatStringsSep " " (map (x: x.storePath) objects);
 
       installPhase = if includeDerivation != null then
